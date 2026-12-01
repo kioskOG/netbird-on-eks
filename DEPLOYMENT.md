@@ -95,7 +95,7 @@ Generate all gitignored local override files:
 python3 scripts/placeholders.py init
 ```
 
-Populate each generated override file with your environment values:
+Each generated file already contains every key to set, an `# e.g.` example next to each value, and the optional first-deploy keys (`idp.enabled: false`, `stun.host`). Existing override files are never overwritten. Replace each `REPLACE_ME_*` with your environment values:
 
 1. `terragrunt/infrastructure-live/accounts/mlops/.envrc.local`
    ```sh

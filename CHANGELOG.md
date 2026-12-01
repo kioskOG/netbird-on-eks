@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
   `*.local.yaml` / `.envrc.local` overrides layered on top by Helm (`-f values.local.yaml`) and by
   the Terragrunt YAML loaders.
 - `scripts/placeholders.py` (`init`, `check`, `docs`) and the generated `PLACEHOLDERS.md`.
+- `placeholders.py init` writes an `# e.g.` example beside every value and adds the first-deploy
+  keys `idp.enabled: false` and `stun.host` to the NetBird `values.local.yaml`; `check` also flags
+  any `REPLACE_ME_*` left in those extra keys.
 
 ### Changed
 - NetBird provider constraint raised to `~> 0.0.11`; lock files regenerated for

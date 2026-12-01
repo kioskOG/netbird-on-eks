@@ -40,11 +40,11 @@ Overrides [`services/infra/core/aws-alb-controller/dev/values.yaml`](services/in
 
 ```yaml
 aws-load-balancer-controller:
-  vpcId: "REPLACE_ME_VPC_ID"
-  region: "REPLACE_ME_AWS_REGION"
+  vpcId: "REPLACE_ME_VPC_ID"  # e.g. vpc-0123456789abcdef0
+  region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
   serviceAccount:
     annotations:
-      eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/AWSLoadBalancerControllerRole"
+      eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/AWSLoadBalancerControllerRole"  # e.g. arn:aws:iam::123456789012:role/AWSLoadBalancerControllerRole
 ```
 
 ### `services/infra/core/external-secrets/dev/values.local.yaml`
@@ -53,11 +53,11 @@ Overrides [`services/infra/core/external-secrets/dev/values.yaml`](services/infr
 
 ```yaml
 aws:
-  region: "REPLACE_ME_AWS_REGION"
+  region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 external-secrets:
   serviceAccount:
     annotations:
-      eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/ESOControllerServiceAccountRole"
+      eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/ESOControllerServiceAccountRole"  # e.g. arn:aws:iam::123456789012:role/ESOControllerServiceAccountRole
 ```
 
 ### `services/infra/core/netbird/dev/values.local.yaml`
@@ -66,13 +66,18 @@ Overrides [`services/infra/core/netbird/dev/values.yaml`](services/infra/core/ne
 
 ```yaml
 global:
-  domain: "netbird.REPLACE_ME_DOMAIN"
+  domain: "netbird.REPLACE_ME_DOMAIN"  # e.g. netbird.example.com
 idp:
-  issuer: "https://keycloak.REPLACE_ME_DOMAIN/realms/netbird"
+  issuer: "https://keycloak.REPLACE_ME_DOMAIN/realms/netbird"  # e.g. https://keycloak.example.com/realms/netbird
+  # Keep false for the first install; set true in the IdP SSO setup (DEPLOYMENT.md).
+  enabled: false
 ingress:
-  certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID"
+  certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID"  # e.g. arn:aws:acm:us-east-2:123456789012:certificate/11111111-2222-3333-4444-555555555555
 gateway:
-  certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID"
+  certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID"  # e.g. arn:aws:acm:us-east-2:123456789012:certificate/11111111-2222-3333-4444-555555555555
+stun:
+  # STUN's own DNS name: a CNAME to the netbird-stun NLB (DEPLOYMENT.md Step 8).
+  host: "stun.netbird.REPLACE_ME_DOMAIN"  # e.g. stun.netbird.example.com
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/.envrc.local`
@@ -80,7 +85,7 @@ gateway:
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/.envrc`](terragrunt/infrastructure-live/accounts/mlops/.envrc):
 
 ```sh
-export TERRAGRUNT_IAM_ROLE="arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/REPLACE_ME_TERRAFORM_ROLE_NAME"
+export TERRAGRUNT_IAM_ROLE="arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/REPLACE_ME_TERRAFORM_ROLE_NAME"  # e.g. arn:aws:iam::123456789012:role/terraform-admin
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/env.local.yaml`
@@ -88,8 +93,8 @@ export TERRAGRUNT_IAM_ROLE="arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/REPLACE_
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/env.yaml`](terragrunt/infrastructure-live/accounts/mlops/env.yaml):
 
 ```yaml
-aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"
-aws_region: "REPLACE_ME_AWS_REGION"
+aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"  # e.g. 123456789012
+aws_region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/global/common.local.yaml`
@@ -97,8 +102,8 @@ aws_region: "REPLACE_ME_AWS_REGION"
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/global/common.yaml`](terragrunt/infrastructure-live/accounts/mlops/global/common.yaml):
 
 ```yaml
-aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"
-aws_region: "REPLACE_ME_AWS_REGION"
+aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"  # e.g. 123456789012
+aws_region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.local.yaml`
@@ -106,8 +111,8 @@ aws_region: "REPLACE_ME_AWS_REGION"
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml):
 
 ```yaml
-aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"
-aws_region: "REPLACE_ME_AWS_REGION"
+aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"  # e.g. 123456789012
+aws_region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.local.yaml`
@@ -115,9 +120,9 @@ aws_region: "REPLACE_ME_AWS_REGION"
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml):
 
 ```yaml
-domain: "REPLACE_ME_DOMAIN"
-sso_admin_role_name: "REPLACE_ME_SSO_ADMIN_ROLE_NAME"
-cicd_role_name: "REPLACE_ME_CICD_ROLE_NAME"
+domain: "REPLACE_ME_DOMAIN"  # e.g. example.com
+sso_admin_role_name: "REPLACE_ME_SSO_ADMIN_ROLE_NAME"  # e.g. AWSReservedSSO_AdministratorAccess_0123456789abcdef
+cicd_role_name: "REPLACE_ME_CICD_ROLE_NAME"  # e.g. github-actions-deploy
 ```
 
 ### `terragrunt/netbird-live/accounts/netbird/account.local.yaml`
@@ -125,8 +130,8 @@ cicd_role_name: "REPLACE_ME_CICD_ROLE_NAME"
 Overrides [`terragrunt/netbird-live/accounts/netbird/account.yaml`](terragrunt/netbird-live/accounts/netbird/account.yaml):
 
 ```yaml
-aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"
-aws_region: "REPLACE_ME_AWS_REGION"
+aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"  # e.g. 123456789012
+aws_region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 ```
 
 ### `terragrunt/netbird-live/accounts/netbird/dev/env.local.yaml`
@@ -134,9 +139,9 @@ aws_region: "REPLACE_ME_AWS_REGION"
 Overrides [`terragrunt/netbird-live/accounts/netbird/dev/env.yaml`](terragrunt/netbird-live/accounts/netbird/dev/env.yaml):
 
 ```yaml
-domain: "REPLACE_ME_DOMAIN"
-management_url: "https://netbird.REPLACE_ME_DOMAIN"
-devops_peer_name: "REPLACE_ME_PEER_NAME"
+domain: "REPLACE_ME_DOMAIN"  # e.g. example.com
+management_url: "https://netbird.REPLACE_ME_DOMAIN"  # e.g. https://netbird.example.com
+devops_peer_name: "REPLACE_ME_PEER_NAME"  # e.g. devops-bastion
 ```
 
 ### `terragrunt/netbird-live/accounts/netbird/prod/env.local.yaml`
@@ -144,8 +149,8 @@ devops_peer_name: "REPLACE_ME_PEER_NAME"
 Overrides [`terragrunt/netbird-live/accounts/netbird/prod/env.yaml`](terragrunt/netbird-live/accounts/netbird/prod/env.yaml):
 
 ```yaml
-domain: "REPLACE_ME_DOMAIN"
-management_url: "https://netbird.REPLACE_ME_DOMAIN"
+domain: "REPLACE_ME_DOMAIN"  # e.g. example.com
+management_url: "https://netbird.REPLACE_ME_DOMAIN"  # e.g. https://netbird.example.com
 ```
 
 ## Secrets

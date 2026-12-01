@@ -1,0 +1,83 @@
+{{- if .Values.stun.host }}
+# Standalone STUN for peers, behind the netbird-stun NLB at stun.host.
+# The NetBird combined server cannot advertise a STUN host other than its exposedAddress while
+# running STUN itself (setting server.stuns turns its STUN off), so STUN runs here instead.
+# This is the NetBird relay binary with --enable-stun. Its relay listener is bound in-pod only and
+# advertised as rel://127.0.0.1 so /health (which dials it) passes. No peer is ever sent to it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "netbird.fullname" . }}-stun
+  labels:
+    {{- include "netbird.labels" . | nindent 4 }}
+    app.kubernetes.io/component: stun
+spec:
+  replicas: {{ .Values.stun.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "netbird.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: stun
+  template:
+    metadata:
+      labels:
+        {{- include "netbird.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: stun
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+      containers:
+        - name: stun
+          image: "{{ .Values.stun.image.repository }}:{{ .Values.stun.image.tag }}"
+          imagePullPolicy: {{ .Values.stun.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          # The relay binary reads every flag from NB_<FLAG_NAME>.
+          env:
+            - name: NB_ENABLE_STUN
+              value: "true"
+            - name: NB_STUN_PORTS
+              value: {{ .Values.server.stunPort | quote }}
+            - name: NB_LISTEN_ADDRESS
+              value: "127.0.0.1:{{ .Values.stun.relayPort }}"
+            - name: NB_EXPOSED_ADDRESS
+              value: "rel://127.0.0.1:{{ .Values.stun.relayPort }}"
+            - name: NB_HEALTH_LISTEN_ADDRESS
+              value: ":{{ .Values.server.healthPort }}"
+            - name: NB_METRICS_PORT
+              value: {{ .Values.server.metricsPort | quote }}
+            - name: NB_LOG_LEVEL
+              value: "info"
+            - name: NB_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "netbird.fullname" . }}-keys
+                  key: NETBIRD_AUTH_SECRET
+          ports:
+            - name: stun
+              containerPort: {{ .Values.server.stunPort }}
+              protocol: UDP
+            - name: health
+              containerPort: {{ .Values.server.healthPort }}
+              protocol: TCP
+            - name: metrics
+              containerPort: {{ .Values.server.metricsPort }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: health
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: health
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.stun.resources | nindent 12 }}
+{{- end }}

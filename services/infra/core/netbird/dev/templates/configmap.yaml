@@ -9,8 +9,15 @@ data:
     server:
       listenAddress: ":{{ .Values.server.port }}"
       exposedAddress: "{{ .Values.global.protocol }}://{{ .Values.global.domain }}:{{ .Values.global.publicPort }}"
+      {{- if .Values.stun.host }}
+      # Setting stuns turns off the embedded STUN; the netbird-stun pod serves it instead.
+      stuns:
+        - uri: "stun:{{ .Values.stun.host }}:{{ .Values.server.stunPort }}"
+          proto: "udp"
+      {{- else }}
       stunPorts:
         - {{ .Values.server.stunPort }}
+      {{- end }}
       metricsPort: {{ .Values.server.metricsPort }}
       healthcheckAddress: ":{{ .Values.server.healthPort }}"
       logLevel: "info"

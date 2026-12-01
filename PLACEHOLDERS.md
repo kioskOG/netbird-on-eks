@@ -22,18 +22,15 @@ scripts/placeholders.py check   # exits non-zero until every value is set
 
 | Placeholder | Value to use | Used at |
 |---|---|---|
-| `REPLACE_ME_AWS_ACCOUNT_ID` | 12-digit AWS account ID that hosts the cluster and state bucket. Also inside IAM role and ACM certificate ARNs. | [`services/infra/core/aws-alb-controller/dev/values.yaml:9`](services/infra/core/aws-alb-controller/dev/values.yaml#L9)<br>[`services/infra/core/external-secrets/dev/values.yaml:167`](services/infra/core/external-secrets/dev/values.yaml#L167)<br>[`services/infra/core/netbird/dev/values.yaml:98`](services/infra/core/netbird/dev/values.yaml#L98)<br>[`services/infra/core/netbird/dev/values.yaml:129`](services/infra/core/netbird/dev/values.yaml#L129)<br>[`terragrunt/infrastructure-live/accounts/mlops/.envrc:2`](terragrunt/infrastructure-live/accounts/mlops/.envrc#L2)<br>[`terragrunt/infrastructure-live/accounts/mlops/env.yaml:2`](terragrunt/infrastructure-live/accounts/mlops/env.yaml#L2)<br>[`terragrunt/infrastructure-live/accounts/mlops/global/common.yaml:3`](terragrunt/infrastructure-live/accounts/mlops/global/common.yaml#L3)<br>[`terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml:3`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml#L3)<br>[`terragrunt/netbird-live/accounts/netbird/account.yaml:1`](terragrunt/netbird-live/accounts/netbird/account.yaml#L1) |
-| `REPLACE_ME_AWS_REGION` | AWS region, e.g. `us-east-2`. Availability zones are derived as `<region>a/b/c`. | [`services/infra/core/aws-alb-controller/dev/values.yaml:3`](services/infra/core/aws-alb-controller/dev/values.yaml#L3)<br>[`services/infra/core/external-secrets/dev/values.yaml:8`](services/infra/core/external-secrets/dev/values.yaml#L8)<br>[`services/infra/core/netbird/dev/values.yaml:98`](services/infra/core/netbird/dev/values.yaml#L98)<br>[`services/infra/core/netbird/dev/values.yaml:129`](services/infra/core/netbird/dev/values.yaml#L129)<br>[`terragrunt/infrastructure-live/accounts/mlops/env.yaml:5`](terragrunt/infrastructure-live/accounts/mlops/env.yaml#L5)<br>[`terragrunt/infrastructure-live/accounts/mlops/global/common.yaml:6`](terragrunt/infrastructure-live/accounts/mlops/global/common.yaml#L6)<br>[`terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml:6`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml#L6)<br>[`terragrunt/netbird-live/accounts/netbird/account.yaml:3`](terragrunt/netbird-live/accounts/netbird/account.yaml#L3) |
+| `REPLACE_ME_AWS_ACCOUNT_ID` | 12-digit AWS account ID that hosts the cluster and state bucket. Also inside IAM role and ACM certificate ARNs. | [`services/infra/core/aws-alb-controller/dev/values.yaml:9`](services/infra/core/aws-alb-controller/dev/values.yaml#L9)<br>[`services/infra/core/external-secrets/dev/values.yaml:167`](services/infra/core/external-secrets/dev/values.yaml#L167)<br>[`services/infra/core/netbird/dev/values.yaml:120`](services/infra/core/netbird/dev/values.yaml#L120)<br>[`services/infra/core/netbird/dev/values.yaml:151`](services/infra/core/netbird/dev/values.yaml#L151)<br>[`terragrunt/infrastructure-live/accounts/mlops/.envrc:2`](terragrunt/infrastructure-live/accounts/mlops/.envrc#L2)<br>[`terragrunt/infrastructure-live/accounts/mlops/env.yaml:2`](terragrunt/infrastructure-live/accounts/mlops/env.yaml#L2)<br>[`terragrunt/infrastructure-live/accounts/mlops/global/common.yaml:3`](terragrunt/infrastructure-live/accounts/mlops/global/common.yaml#L3)<br>[`terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml:3`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml#L3)<br>[`terragrunt/netbird-live/accounts/netbird/account.yaml:1`](terragrunt/netbird-live/accounts/netbird/account.yaml#L1) |
+| `REPLACE_ME_AWS_REGION` | AWS region, e.g. `us-east-2`. Availability zones are derived as `<region>a/b/c`. | [`services/infra/core/aws-alb-controller/dev/values.yaml:3`](services/infra/core/aws-alb-controller/dev/values.yaml#L3)<br>[`services/infra/core/external-secrets/dev/values.yaml:8`](services/infra/core/external-secrets/dev/values.yaml#L8)<br>[`services/infra/core/netbird/dev/values.yaml:120`](services/infra/core/netbird/dev/values.yaml#L120)<br>[`services/infra/core/netbird/dev/values.yaml:151`](services/infra/core/netbird/dev/values.yaml#L151)<br>[`terragrunt/infrastructure-live/accounts/mlops/env.yaml:5`](terragrunt/infrastructure-live/accounts/mlops/env.yaml#L5)<br>[`terragrunt/infrastructure-live/accounts/mlops/global/common.yaml:6`](terragrunt/infrastructure-live/accounts/mlops/global/common.yaml#L6)<br>[`terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml:6`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml#L6)<br>[`terragrunt/netbird-live/accounts/netbird/account.yaml:3`](terragrunt/netbird-live/accounts/netbird/account.yaml#L3) |
 | `REPLACE_ME_VPC_ID` | ID of the VPC the EKS cluster runs in (`vpc-...`), output of the `vpc` Terragrunt unit. | [`services/infra/core/aws-alb-controller/dev/values.yaml:2`](services/infra/core/aws-alb-controller/dev/values.yaml#L2) |
-| `REPLACE_ME_ACM_CERTIFICATE_ID` | ID (UUID) of the ACM certificate for the NetBird domain: the last part of `arn:aws:acm:<region>:<account>:certificate/<id>`. | [`services/infra/core/netbird/dev/values.yaml:98`](services/infra/core/netbird/dev/values.yaml#L98)<br>[`services/infra/core/netbird/dev/values.yaml:129`](services/infra/core/netbird/dev/values.yaml#L129) |
-| `REPLACE_ME_DOMAIN` | Base DNS domain. NetBird is served at `netbird.<domain>`, Keycloak at `keycloak.<domain>`. | [`services/infra/core/netbird/dev/values.yaml:8`](services/infra/core/netbird/dev/values.yaml#L8)<br>[`services/infra/core/netbird/dev/values.yaml:88`](services/infra/core/netbird/dev/values.yaml#L88)<br>[`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml:7`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml#L7)<br>[`terragrunt/netbird-live/accounts/netbird/dev/env.yaml:5`](terragrunt/netbird-live/accounts/netbird/dev/env.yaml#L5)<br>[`terragrunt/netbird-live/accounts/netbird/dev/env.yaml:6`](terragrunt/netbird-live/accounts/netbird/dev/env.yaml#L6)<br>[`terragrunt/netbird-live/accounts/netbird/prod/env.yaml:4`](terragrunt/netbird-live/accounts/netbird/prod/env.yaml#L4)<br>[`terragrunt/netbird-live/accounts/netbird/prod/env.yaml:5`](terragrunt/netbird-live/accounts/netbird/prod/env.yaml#L5) |
+| `REPLACE_ME_ACM_CERTIFICATE_ID` | ID (UUID) of the ACM certificate for the NetBird domain: the last part of `arn:aws:acm:<region>:<account>:certificate/<id>`. | [`services/infra/core/netbird/dev/values.yaml:120`](services/infra/core/netbird/dev/values.yaml#L120)<br>[`services/infra/core/netbird/dev/values.yaml:151`](services/infra/core/netbird/dev/values.yaml#L151) |
+| `REPLACE_ME_DOMAIN` | Base DNS domain. NetBird is served at `netbird.<domain>`; the example IdP issuer uses `keycloak.<domain>`. | [`services/infra/core/netbird/dev/values.yaml:8`](services/infra/core/netbird/dev/values.yaml#L8)<br>[`services/infra/core/netbird/dev/values.yaml:110`](services/infra/core/netbird/dev/values.yaml#L110)<br>[`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml:7`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml#L7)<br>[`terragrunt/netbird-live/accounts/netbird/dev/env.yaml:5`](terragrunt/netbird-live/accounts/netbird/dev/env.yaml#L5)<br>[`terragrunt/netbird-live/accounts/netbird/dev/env.yaml:6`](terragrunt/netbird-live/accounts/netbird/dev/env.yaml#L6)<br>[`terragrunt/netbird-live/accounts/netbird/prod/env.yaml:4`](terragrunt/netbird-live/accounts/netbird/prod/env.yaml#L4)<br>[`terragrunt/netbird-live/accounts/netbird/prod/env.yaml:5`](terragrunt/netbird-live/accounts/netbird/prod/env.yaml#L5) |
 | `REPLACE_ME_PEER_NAME` | Name of a NetBird peer that is already registered (Dashboard > Peers), governed by the peers/policies units. | [`terragrunt/netbird-live/accounts/netbird/dev/env.yaml:8`](terragrunt/netbird-live/accounts/netbird/dev/env.yaml#L8) |
 | `REPLACE_ME_SSO_ADMIN_ROLE_NAME` | IAM role name of your SSO/admin role that gets cluster-admin on EKS, e.g. `AWSReservedSSO_AdministratorAccess_<hash>`. | [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml:9`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml#L9) |
 | `REPLACE_ME_CICD_ROLE_NAME` | IAM role name your CI/CD pipeline assumes to deploy to EKS. | [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml:10`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml#L10) |
 | `REPLACE_ME_TERRAFORM_ROLE_NAME` | IAM role Terragrunt assumes for the AWS infrastructure (`TERRAGRUNT_IAM_ROLE`). | [`terragrunt/infrastructure-live/accounts/mlops/.envrc:2`](terragrunt/infrastructure-live/accounts/mlops/.envrc#L2) |
-| `REPLACE_ME_KEYCLOAK_ADMIN_PASSWORD` | Keycloak admin password used by the keycloak/* units. Keep it only in the local file. | [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml:12`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml#L12) |
-| `REPLACE_ME_INITIAL_PASSWORD` | Temporary first-login password for the example Keycloak users (they must change it). | [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml:13`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml#L13) |
-| `REPLACE_ME_EMAIL` | Email address of the example Keycloak admin user. | [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml:14`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml#L14) |
 
 ## Override files to create
 
@@ -43,11 +40,11 @@ Overrides [`services/infra/core/aws-alb-controller/dev/values.yaml`](services/in
 
 ```yaml
 aws-load-balancer-controller:
-  vpcId: "REPLACE_ME_VPC_ID"
-  region: "REPLACE_ME_AWS_REGION"
+  vpcId: "REPLACE_ME_VPC_ID"  # e.g. vpc-0123456789abcdef0
+  region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
   serviceAccount:
     annotations:
-      eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/AWSLoadBalancerControllerRole"
+      eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/AWSLoadBalancerControllerRole"  # e.g. arn:aws:iam::123456789012:role/AWSLoadBalancerControllerRole
 ```
 
 ### `services/infra/core/external-secrets/dev/values.local.yaml`
@@ -56,11 +53,11 @@ Overrides [`services/infra/core/external-secrets/dev/values.yaml`](services/infr
 
 ```yaml
 aws:
-  region: "REPLACE_ME_AWS_REGION"
+  region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 external-secrets:
   serviceAccount:
     annotations:
-      eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/ESOControllerServiceAccountRole"
+      eks.amazonaws.com/role-arn: "arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/ESOControllerServiceAccountRole"  # e.g. arn:aws:iam::123456789012:role/ESOControllerServiceAccountRole
 ```
 
 ### `services/infra/core/netbird/dev/values.local.yaml`
@@ -69,13 +66,18 @@ Overrides [`services/infra/core/netbird/dev/values.yaml`](services/infra/core/ne
 
 ```yaml
 global:
-  domain: "netbird.REPLACE_ME_DOMAIN"
+  domain: "netbird.REPLACE_ME_DOMAIN"  # e.g. netbird.example.com
 idp:
-  issuer: "https://keycloak.REPLACE_ME_DOMAIN/realms/netbird"
+  issuer: "https://keycloak.REPLACE_ME_DOMAIN/realms/netbird"  # e.g. https://keycloak.example.com/realms/netbird
+  # Keep false for the first install; set true in the IdP SSO setup (DEPLOYMENT.md).
+  enabled: false
 ingress:
-  certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID"
+  certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID"  # e.g. arn:aws:acm:us-east-2:123456789012:certificate/11111111-2222-3333-4444-555555555555
 gateway:
-  certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID"
+  certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID"  # e.g. arn:aws:acm:us-east-2:123456789012:certificate/11111111-2222-3333-4444-555555555555
+stun:
+  # STUN's own DNS name: a CNAME to the netbird-stun NLB (DEPLOYMENT.md Step 8).
+  host: "stun.netbird.REPLACE_ME_DOMAIN"  # e.g. stun.netbird.example.com
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/.envrc.local`
@@ -83,7 +85,7 @@ gateway:
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/.envrc`](terragrunt/infrastructure-live/accounts/mlops/.envrc):
 
 ```sh
-export TERRAGRUNT_IAM_ROLE="arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/REPLACE_ME_TERRAFORM_ROLE_NAME"
+export TERRAGRUNT_IAM_ROLE="arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/REPLACE_ME_TERRAFORM_ROLE_NAME"  # e.g. arn:aws:iam::123456789012:role/terraform-admin
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/env.local.yaml`
@@ -91,8 +93,8 @@ export TERRAGRUNT_IAM_ROLE="arn:aws:iam::REPLACE_ME_AWS_ACCOUNT_ID:role/REPLACE_
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/env.yaml`](terragrunt/infrastructure-live/accounts/mlops/env.yaml):
 
 ```yaml
-aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"
-aws_region: "REPLACE_ME_AWS_REGION"
+aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"  # e.g. 123456789012
+aws_region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/global/common.local.yaml`
@@ -100,8 +102,8 @@ aws_region: "REPLACE_ME_AWS_REGION"
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/global/common.yaml`](terragrunt/infrastructure-live/accounts/mlops/global/common.yaml):
 
 ```yaml
-aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"
-aws_region: "REPLACE_ME_AWS_REGION"
+aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"  # e.g. 123456789012
+aws_region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.local.yaml`
@@ -109,8 +111,8 @@ aws_region: "REPLACE_ME_AWS_REGION"
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/common.yaml):
 
 ```yaml
-aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"
-aws_region: "REPLACE_ME_AWS_REGION"
+aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"  # e.g. 123456789012
+aws_region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 ```
 
 ### `terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.local.yaml`
@@ -118,11 +120,9 @@ aws_region: "REPLACE_ME_AWS_REGION"
 Overrides [`terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml`](terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.yaml):
 
 ```yaml
-domain: "REPLACE_ME_DOMAIN"
-sso_admin_role_name: "REPLACE_ME_SSO_ADMIN_ROLE_NAME"
-cicd_role_name: "REPLACE_ME_CICD_ROLE_NAME"
-keycloak_admin_password: "REPLACE_ME_KEYCLOAK_ADMIN_PASSWORD"
-keycloak_initial_user_password: "REPLACE_ME_INITIAL_PASSWORD"
+domain: "REPLACE_ME_DOMAIN"  # e.g. example.com
+sso_admin_role_name: "REPLACE_ME_SSO_ADMIN_ROLE_NAME"  # e.g. AWSReservedSSO_AdministratorAccess_0123456789abcdef
+cicd_role_name: "REPLACE_ME_CICD_ROLE_NAME"  # e.g. github-actions-deploy
 ```
 
 ### `terragrunt/netbird-live/accounts/netbird/account.local.yaml`
@@ -130,8 +130,8 @@ keycloak_initial_user_password: "REPLACE_ME_INITIAL_PASSWORD"
 Overrides [`terragrunt/netbird-live/accounts/netbird/account.yaml`](terragrunt/netbird-live/accounts/netbird/account.yaml):
 
 ```yaml
-aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"
-aws_region: "REPLACE_ME_AWS_REGION"
+aws_account_id: "REPLACE_ME_AWS_ACCOUNT_ID"  # e.g. 123456789012
+aws_region: "REPLACE_ME_AWS_REGION"  # e.g. us-east-2
 ```
 
 ### `terragrunt/netbird-live/accounts/netbird/dev/env.local.yaml`
@@ -139,9 +139,9 @@ aws_region: "REPLACE_ME_AWS_REGION"
 Overrides [`terragrunt/netbird-live/accounts/netbird/dev/env.yaml`](terragrunt/netbird-live/accounts/netbird/dev/env.yaml):
 
 ```yaml
-domain: "REPLACE_ME_DOMAIN"
-management_url: "https://netbird.REPLACE_ME_DOMAIN"
-devops_peer_name: "REPLACE_ME_PEER_NAME"
+domain: "REPLACE_ME_DOMAIN"  # e.g. example.com
+management_url: "https://netbird.REPLACE_ME_DOMAIN"  # e.g. https://netbird.example.com
+devops_peer_name: "REPLACE_ME_PEER_NAME"  # e.g. devops-bastion
 ```
 
 ### `terragrunt/netbird-live/accounts/netbird/prod/env.local.yaml`
@@ -149,8 +149,8 @@ devops_peer_name: "REPLACE_ME_PEER_NAME"
 Overrides [`terragrunt/netbird-live/accounts/netbird/prod/env.yaml`](terragrunt/netbird-live/accounts/netbird/prod/env.yaml):
 
 ```yaml
-domain: "REPLACE_ME_DOMAIN"
-management_url: "https://netbird.REPLACE_ME_DOMAIN"
+domain: "REPLACE_ME_DOMAIN"  # e.g. example.com
+management_url: "https://netbird.REPLACE_ME_DOMAIN"  # e.g. https://netbird.example.com
 ```
 
 ## Secrets

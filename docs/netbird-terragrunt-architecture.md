@@ -25,7 +25,7 @@ graph TD
     end
 
     subgraph Kubernetes & Helm Runtime [services/infra/core/netbird]
-        NB_Helm[NetBird Helm Chart v0.80.0]
+        NB_Helm[NetBird Helm Chart]
         NB_Server[NetBird Management Server]
         NB_Dash[NetBird Dashboard]
         Keycloak_Sync[Bootstrap IDP Sync Hook]
@@ -50,21 +50,16 @@ graph TD
 
 ### Decoupled Hierarchy
 
-```
-AWS Terraform/Terragrunt (infrastructure-live)
-        │
-        │ [Separate Ownership & State]
-        ▼
-NetBird Reusable Modules (netbird-terraform/modules)
-        │
-        ▼
-NetBird Terragrunt Live Layer (terragrunt/netbird-live)
-        │
-        ▼
-NetBird Management API (https://netbird.REPLACE_ME_DOMAIN)
-        │
-        ▼
-Self-Hosted NetBird Platform (v0.80.0 on EKS)
+```mermaid
+flowchart TD
+    Infra["AWS Terraform/Terragrunt<br/>(infrastructure-live)"]
+    Mods["NetBird Reusable Modules<br/>(netbird-terraform/modules)"]
+    Live["NetBird Terragrunt Live Layer<br/>(terragrunt/netbird-live)"]
+    API["NetBird Management API<br/>(https://netbird.REPLACE_ME_DOMAIN)"]
+    NB["Self-Hosted NetBird Platform<br/>(on EKS)"]
+
+    Infra -->|"separate ownership and state"| Mods
+    Mods --> Live --> API --> NB
 ```
 
 ---

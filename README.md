@@ -4,9 +4,11 @@
 
 This repository provisions AWS infrastructure (VPC, EKS, IAM/IRSA) with Terragrunt and deploys a self-hosted [NetBird](https://netbird.io) control plane on Amazon EKS via Helm, plus declarative NetBird mesh configuration with Terragrunt (`terragrunt/netbird-live`).
 
-One combined server pod runs management, signal, relay, and STUN. A second pod serves the dashboard. Postgres is managed by CloudNativePG. Secrets are synced from AWS Secrets Manager via External Secrets. Public HTTPS is served by one Application Load Balancer (ALB), and STUN is exposed on a separate Network Load Balancer (NLB) on UDP 3478.
+One combined server pod runs management, signal, and relay. A small STUN pod serves UDP 3478 on its own DNS name. A third pod serves the dashboard. Postgres is managed by CloudNativePG. Secrets are synced from AWS Secrets Manager via External Secrets. Public HTTPS is served by one Application Load Balancer (ALB), and STUN is exposed on a separate Network Load Balancer (NLB) on UDP 3478.
 
-> **Important (`dev` vs `prod` chart):** `services/infra/core/netbird/prod` is a second copy of the NetBird chart. It does not have the identity-provider sync or the HTTP/2 gRPC target group used by `dev`. Deploy `dev` unless you have updated `prod` to match.
+> **Scope:** This is a reference deployment: one NetBird server pod, one dashboard pod, and a single-instance Postgres. Only the `dev` Helm chart (`services/infra/core/netbird/dev`) exists today. Add replicas, Postgres HA, and backups before running production traffic on it.
+>
+> **Naming:** The AWS account folder is called `accounts/mlops` and the region folder `us-east-2`. Terragrunt derives remote-state keys from these paths, so renaming them on an existing deployment moves its state. Rename them for a new account or region before your first `apply`. If you rename `us-east-2`, also update the `../../../us-east-2` paths in `global/iam/role/terragrunt.hcl`.
 
 ## Repository Layout
 
@@ -26,15 +28,16 @@ One combined server pod runs management, signal, relay, and STUN. A second pod s
 flowchart TD
     Client["Browser / NetBird Client"]
     ALB["Internet-facing ALB"]
-    NLB["NLB (UDP 3478, STUN only, no certificate)"]
+    NLB["NLB (UDP 3478, stun.host, no certificate)"]
     Dash["NetBird Dashboard"]
-    Server["NetBird Server (Management, Signal, Relay, STUN)"]
+    Server["NetBird Server (Management, Signal, Relay)"]
+    Stun["STUN pod (netbirdio/relay, STUN only)"]
     PG["Postgres (CloudNativePG, database netbird)"]
     PVC["PVC (Embedded IdP, idp.db)"]
 
     Client -->|"HTTPS 443"| ALB
     Client -->|"UDP 3478"| NLB
-    NLB -->|"UDP 3478"| Server
+    NLB -->|"UDP 3478"| Stun
 
     ALB -->|"/"| Dash
     ALB -->|"/api, /oauth2"| Server
@@ -85,6 +88,7 @@ Users log in to NetBird. NetBird's own issuer stays `https://<domain>/oauth2`. G
 | `idp.enabled` | `false` for initial install; set `true` after creating the first admin user and PAT |
 | `idp.type` | One of `oidc`, `google`, `microsoft`, `entra`, `okta`, `zitadel`, `pocketid`, `authentik`, `keycloak`, `adfs`. Google and Microsoft leave `idp.issuer` empty; all others require HTTPS `idp.issuer` or Helm render fails |
 | `oidc.authority` | Leave empty (`""` defaults to `https://<domain>/oauth2`) |
+| `stun.host` | DNS name for STUN (e.g. `stun.netbird.<domain>`), a CNAME to the `netbird-stun` NLB. Empty keeps STUN in the server pod, where peers cannot reach it (see [STUN](#stun-own-dns-name-nlb-udp-3478)) |
 
 Postgres for NetBird is created by `services/infra/core/cloudnative-pg/dev/templates/cluster.yaml` in the `netbird` namespace (1 instance, database `netbird`, owner `netbird`, password from `netbird-pg-app` synced from `dev/netbird/postgresql`).
 
@@ -99,9 +103,15 @@ Postgres for NetBird is created by `services/infra/core/cloudnative-pg/dev/templ
 - **HTTP/2 vs `GRPC`:** The gRPC Ingress (`netbird-grpc`) uses `alb.ingress.kubernetes.io/backend-protocol-version: HTTP2` with an HTTP `200` health check on `/oauth2/.well-known/openid-configuration` port `80` (controller `v2.6` rejected `GRPC` with HTTP `200`).
 - **ALB Target Groups & Health Checks:** All three Ingresses (`netbird-http`, `netbird-grpc`, `netbird-dashboard`) share one ALB (group name `netbird`). Healthy target groups are: dashboard on `/`, HTTP API on `/metrics` port `9090` (HTTP/1 only), and HTTP/2 gRPC on `/oauth2/.well-known/openid-configuration` port `80`.
 
-### STUN Limitation (NLB UDP 3478)
+### STUN: Own DNS Name (NLB UDP 3478)
 
-The `netbird-stun` Service provisions an NLB listening on UDP `3478` (`Certificates` is `null`). However, peers are told to use `stun:<global.domain>:3478`, and `<global.domain>` is a CNAME to the **ALB** (which does not forward UDP). To make STUN work, give the NLB its own DNS name and teach clients that name; this chart does not yet configure a separate STUN host.
+`global.domain` is a CNAME to the **ALB**, which does not forward UDP, so STUN needs its own name. Set `stun.host` (e.g. `stun.netbird.<domain>`) and CNAME it to the `netbird-stun` NLB. With it set:
+
+- The server config gets `stuns: [stun:<stun.host>:3478]`, so peers are told that name. NetBird's combined server turns off its built-in STUN whenever `stuns` is set, and it has no option to advertise another STUN host while keeping its own.
+- A `netbird-stun` Deployment runs the NetBird relay image (`stun.image`, same version as the server) with `--enable-stun`. Its relay listener is bound to `127.0.0.1` and advertised only to itself, so `/health` passes and no peer is ever sent to it.
+- The `netbird-stun` Service (the NLB, UDP `3478`, health check `/health` on `9000`) selects that pod instead of the server.
+
+With `stun.host` empty the chart renders as before: STUN runs in the server pod and peers get `stun:<global.domain>:3478`, which does not work behind the ALB. Peers then rely on the relay when a direct connection fails.
 
 ### Imported ACM Certificate Renewal
 

@@ -5,18 +5,16 @@
 The External Secrets Operator (ESO) synchronizes secrets from AWS Secrets Manager
 into Kubernetes Secrets, eliminating static AWS credentials in the cluster.
 
-```text
-AWS Secrets Manager
-        ↓
-IAM Role / IRSA
-        ↓
-External Secrets Operator  (v0.11.0)
-        ↓
-ClusterSecretStore          (aws-secretsmanager)
-        ↓
-ExternalSecret              (per application)
-        ↓
-Kubernetes Secret           (auto-created by ESO)
+```mermaid
+flowchart TD
+    SM["AWS Secrets Manager"]
+    IRSA["IAM Role / IRSA"]
+    ESO["External Secrets Operator (v0.11.0)"]
+    CSS["ClusterSecretStore (aws-secretsmanager)"]
+    ES["ExternalSecret (per application)"]
+    KS["Kubernetes Secret (created by ESO)"]
+
+    SM --> IRSA --> ESO --> CSS --> ES --> KS
 ```
 
 ## Versions
@@ -32,18 +30,16 @@ Kubernetes Secret           (auto-created by ESO)
 
 ## Authentication
 
-```text
-EKS Pod
-   ↓
-ServiceAccount: external-secrets  (namespace: external-secrets)
-   ↓
-IRSA annotation: eks.amazonaws.com/role-arn
-   ↓
-IAM Role: ESOControllerServiceAccountRole
-   ↓
-IAM Policy: ESOSecretsManagerAccessPolicy
-   ↓
-AWS Secrets Manager  (GetSecretValue, DescribeSecret, ListSecrets)
+```mermaid
+flowchart TD
+    Pod["EKS Pod"]
+    SA["ServiceAccount: external-secrets<br/>(namespace: external-secrets)"]
+    Ann["IRSA annotation:<br/>eks.amazonaws.com/role-arn"]
+    Role["IAM Role: ESOControllerServiceAccountRole"]
+    Pol["IAM Policy: ESOSecretsManagerAccessPolicy"]
+    SM["AWS Secrets Manager<br/>(GetSecretValue, DescribeSecret, ListSecrets)"]
+
+    Pod --> SA --> Ann --> Role --> Pol --> SM
 ```
 
 ### IAM Role Trust

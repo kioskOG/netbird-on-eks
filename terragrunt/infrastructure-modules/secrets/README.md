@@ -5,7 +5,7 @@ This module abstracts the concept of "publishing application secrets". Its sole 
 It currently supports **AWS Secrets Manager**, but is designed to be cloud-agnostic in interface so it can be extended to support Vault, Kubernetes Secrets, or Azure Key Vault without changing the inputs.
 
 ## Architectural Reasoning
-This module preserves the separation of concerns. Instead of coupling identity modules (like `keycloak-client`) with cloud-specific logic (like AWS Secrets Manager), this module allows the Terragrunt live layer to orchestrate them together.
+This module preserves the separation of concerns. Instead of coupling identity modules (such as an IdP client module) with cloud-specific logic (like AWS Secrets Manager), this module allows the Terragrunt live layer to orchestrate them together.
 
 ## Usage
 

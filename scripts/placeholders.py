@@ -9,7 +9,8 @@ in a gitignored override next to each file, which Helm and Terragrunt layer on t
     .envrc        -> .envrc.local        (sourced by .envrc via direnv)
 
 Commands:
-    init    Create every missing override file, pre-filled with the keys to set.
+    init    Create every missing override file, pre-filled with the keys to set (with examples)
+            and the optional first-deploy keys in EXTRAS.
     check   Exit 1 while any placeholder has no real value in its override file.
     docs    Regenerate PLACEHOLDERS.md (add --check to fail if it is out of date).
 
@@ -34,19 +35,40 @@ DESCRIPTIONS = {
     "REPLACE_ME_AWS_REGION": "AWS region, e.g. `us-east-2`. Availability zones are derived as `<region>a/b/c`.",
     "REPLACE_ME_VPC_ID": "ID of the VPC the EKS cluster runs in (`vpc-...`), output of the `vpc` Terragrunt unit.",
     "REPLACE_ME_ACM_CERTIFICATE_ID": "ID (UUID) of the ACM certificate for the NetBird domain: the last part of `arn:aws:acm:<region>:<account>:certificate/<id>`.",
-    "REPLACE_ME_DOMAIN": "Base DNS domain. NetBird is served at `netbird.<domain>`, Keycloak at `keycloak.<domain>`.",
+    "REPLACE_ME_DOMAIN": "Base DNS domain. NetBird is served at `netbird.<domain>`; the example IdP issuer uses `keycloak.<domain>`.",
     "REPLACE_ME_PEER_NAME": "Name of a NetBird peer that is already registered (Dashboard > Peers), governed by the peers/policies units.",
     "REPLACE_ME_SSO_ADMIN_ROLE_NAME": "IAM role name of your SSO/admin role that gets cluster-admin on EKS, e.g. `AWSReservedSSO_AdministratorAccess_<hash>`.",
     "REPLACE_ME_CICD_ROLE_NAME": "IAM role name your CI/CD pipeline assumes to deploy to EKS.",
     "REPLACE_ME_TERRAFORM_ROLE_NAME": "IAM role Terragrunt assumes for the AWS infrastructure (`TERRAGRUNT_IAM_ROLE`).",
-    "REPLACE_ME_KEYCLOAK_ADMIN_PASSWORD": "Keycloak admin password used by the keycloak/* units. Keep it only in the local file.",
-    "REPLACE_ME_INITIAL_PASSWORD": "Temporary first-login password for the example Keycloak users (they must change it).",
-    "REPLACE_ME_EMAIL": "Email address of the example Keycloak admin user.",
+}
+
+# Example shown next to each placeholder in generated override files.
+EXAMPLES = {
+    "REPLACE_ME_AWS_ACCOUNT_ID": "123456789012",
+    "REPLACE_ME_AWS_REGION": "us-east-2",
+    "REPLACE_ME_VPC_ID": "vpc-0123456789abcdef0",
+    "REPLACE_ME_ACM_CERTIFICATE_ID": "11111111-2222-3333-4444-555555555555",
+    "REPLACE_ME_DOMAIN": "example.com",
+    "REPLACE_ME_PEER_NAME": "devops-bastion",
+    "REPLACE_ME_SSO_ADMIN_ROLE_NAME": "AWSReservedSSO_AdministratorAccess_0123456789abcdef",
+    "REPLACE_ME_CICD_ROLE_NAME": "github-actions-deploy",
+    "REPLACE_ME_TERRAFORM_ROLE_NAME": "terraform-admin",
+}
+
+# Keys that are not placeholders in the committed file but that a first deployment should set.
+# committed file -> [(key path, raw YAML value, comment written above it)]
+EXTRAS: dict[str, list[tuple[tuple[str, ...], str, str]]] = {
+    "services/infra/core/netbird/dev/values.yaml": [
+        (("idp", "enabled"), "false",
+         "Keep false for the first install; set true in the IdP SSO setup (DEPLOYMENT.md)."),
+        (("stun", "host"), '"stun.netbird.REPLACE_ME_DOMAIN"',
+         "STUN's own DNS name: a CNAME to the netbird-stun NLB (DEPLOYMENT.md Step 8)."),
+    ],
 }
 
 LOCAL_HEADER = (
     "# Local overrides with real values. Gitignored: never commit this file.\n"
-    "# Layered over {base} - see PLACEHOLDERS.md.\n"
+    "# Layered over {base} - see PLACEHOLDERS.md. Replace every REPLACE_ME_* (see the e.g. comments).\n"
 )
 
 
@@ -112,20 +134,49 @@ def rel(p: Path) -> str:
     return p.relative_to(ROOT).as_posix()
 
 
+def example(value: str) -> str:
+    """`value` with every placeholder swapped for its example, or "" if it has none."""
+    if not PLACEHOLDER.search(value):
+        return ""
+    return PLACEHOLDER.sub(lambda m: EXAMPLES.get(m.group(0), m.group(0)), value)
+
+
 def snippet(path: Path, keys: list[tuple[str, ...]]) -> str:
-    """Render the placeholder keys of `path` as a minimal override file body."""
-    if path.name == ".envrc":
-        values = parse(path)
-        return "".join(f'export {k[0]}="{values[k][0]}"\n' for k in keys)
-    out, emitted = [], set()
+    """Render the placeholder keys of `path`, plus its EXTRAS, as a minimal override file body."""
     values = parse(path)
-    for key in keys:
-        for depth in range(len(key) - 1):
-            prefix = key[: depth + 1]
-            if prefix not in emitted:
-                out.append("  " * depth + f"{prefix[-1]}:")
-                emitted.add(prefix)
-        out.append("  " * (len(key) - 1) + f'{key[-1]}: "{values[key][0]}"')
+    entries = [(k, f'"{values[k][0]}"', values[k][0], "") for k in keys]
+    for key, raw, note in EXTRAS.get(rel(path), []):
+        entries.append((key, raw, strip_value(raw), note))
+
+    def line(indent: str, name: str, raw: str, value: str, note: str, export: bool = False) -> list[str]:
+        out = [f"{indent}# {note}"] if note else []
+        eg = example(value)
+        text = f"{indent}{'export ' if export else ''}{name}{'=' if export else ': '}{raw}"
+        out.append(text + (f"  # e.g. {eg}" if eg else ""))
+        return out
+
+    if path.name == ".envrc":
+        return "".join(l + "\n" for k, raw, v, note in entries for l in line("", k[0], raw, v, note, True))
+
+    # Group entries into a tree (first-seen order) so keys sharing a parent stay together.
+    tree: dict = {}
+    for key, raw, value, note in entries:
+        node = tree
+        for part in key[:-1]:
+            node = node.setdefault(part, {})
+        node[key[-1]] = (raw, value, note)
+
+    out: list[str] = []
+
+    def walk(node: dict, depth: int) -> None:
+        for name, child in node.items():
+            if isinstance(child, dict):
+                out.append("  " * depth + f"{name}:")
+                walk(child, depth + 1)
+            else:
+                out.extend(line("  " * depth, name, *child))
+
+    walk(tree, 0)
     return "\n".join(out) + "\n"
 
 
@@ -140,6 +191,11 @@ def cmd_check(_: argparse.Namespace) -> int:
                 missing += 1
                 where = "missing" if not override.exists() else ("unset" if have is None else "still a placeholder")
                 print(f"{rel(base)}:{line}  {'.'.join(key)} = {value}  ->  {rel(override)} ({where})")
+        # Optional keys init added (EXTRAS) must not be left as placeholders either.
+        for key, (value, line) in local.items():
+            if key not in placeholders_in(base) and PLACEHOLDER.search(value):
+                missing += 1
+                print(f"{rel(override)}:{line}  {'.'.join(key)} = {value}  (still a placeholder)")
     if missing:
         print(f"\n{missing} placeholder value(s) to set. Run `scripts/placeholders.py init`, edit the "
               f"*.local files, then re-run this check. See PLACEHOLDERS.md.", file=sys.stderr)

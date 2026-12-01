@@ -33,6 +33,9 @@ All notable changes to this project are documented here. The format follows
 - Domain, peer name and IAM role names are read from YAML instead of being hardcoded in units.
 - `create-netbird-token-to-secretsmanager.sh` requires `NB_MANAGEMENT_URL` / `--url` (no default).
 - `.terraform-version` / `.terragrunt-version` moved to `terragrunt/` so both stacks use them.
+- Architecture docs use Mermaid diagrams instead of ASCII art. `docs/architecture/networking.md`
+  and `overview.md` were rewritten to match the chart: a single port-80 server Service behind the
+  ALB, STUN on its own NLB, and the real Terragrunt/Helm deployment order.
 - NetBird chart images: `netbirdio/netbird-server` 0.80.0 → 0.84.0, `netbirdio/dashboard`
   v2.94.0 → v2.100.0.
 

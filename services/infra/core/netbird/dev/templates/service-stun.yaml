@@ -29,4 +29,4 @@ spec:
       name: stun
   selector:
     {{- include "netbird.selectorLabels" . | nindent 4 }}
-    app.kubernetes.io/component: server
+    app.kubernetes.io/component: {{ ternary "stun" "server" (not (empty .Values.stun.host)) }}

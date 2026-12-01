@@ -2,6 +2,8 @@
 
 This guide walks through deploying, testing, enabling IdP SSO, and tearing down the NetBird on EKS stack from scratch.
 
+> **Scope:** This is a reference deployment (single server pod, single-instance Postgres). Add replicas, Postgres HA, and backups before running production traffic on it.
+
 All commands assume you start from the **repository root** (`netbird-on-eks/`). Every environment-specific value uses a `REPLACE_ME_<NAME>` placeholder—see [PLACEHOLDERS.md](PLACEHOLDERS.md) for definitions and never commit `*.local*`, `*.key`, `*.crt`, or `*.tfstate*` files.
 
 ---
@@ -110,13 +112,10 @@ Populate each generated override file with your environment values:
    aws_region: "REPLACE_ME_AWS_REGION"         # e.g. us-east-2
    ```
 3. `terragrunt/infrastructure-live/accounts/mlops/us-east-2/deploy.local.yaml`
-   *(Note: `keycloak_*` values are only used by the optional `keycloak/*` units; set dummy values if unused so `placeholders.py check` passes.)*
    ```yaml
    domain: "REPLACE_ME_DOMAIN"                                         # e.g. example.com
    sso_admin_role_name: "REPLACE_ME_SSO_ADMIN_ROLE_NAME"               # e.g. AWSReservedSSO_AWSAdministrator_0123456789abcdef
    cicd_role_name: "REPLACE_ME_CICD_ROLE_NAME"                         # e.g. github-actions-deploy
-   keycloak_admin_password: "REPLACE_ME_KEYCLOAK_ADMIN_PASSWORD"       # e.g. unused-local-test-password
-   keycloak_initial_user_password: "REPLACE_ME_INITIAL_PASSWORD"       # e.g. unused-local-test-password
    ```
 4. `services/infra/core/external-secrets/dev/values.local.yaml`
    ```yaml
@@ -138,7 +137,10 @@ Populate each generated override file with your environment values:
      certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID" # e.g. arn:aws:acm:us-east-2:123456789012:certificate/11111111-2222-3333-4444-555555555555
    gateway:
      certificateArn: "arn:aws:acm:REPLACE_ME_AWS_REGION:REPLACE_ME_AWS_ACCOUNT_ID:certificate/REPLACE_ME_ACM_CERTIFICATE_ID" # e.g. arn:aws:acm:us-east-2:123456789012:certificate/11111111-2222-3333-4444-555555555555
+   stun:
+     host: "stun.netbird.REPLACE_ME_DOMAIN" # e.g. stun.netbird.example.com (CNAME to the STUN NLB, Step 8)
    ```
+   *(`stun.host` gives STUN its own DNS name: `netbird.<domain>` points at the ALB, which cannot carry UDP. See [README › STUN](README.md#stun-own-dns-name-nlb-udp-3478).)*
 6. `terragrunt/netbird-live/accounts/netbird/dev/env.local.yaml` (update `devops_peer_name` after enrolling a peer)
    ```yaml
    domain: "REPLACE_ME_DOMAIN"                   # e.g. example.com
@@ -329,10 +331,19 @@ done
 
 ### Step 8: Configure DNS & Verify HTTPS / TLS Chain
 
-In your DNS provider (e.g., GoDaddy or Route53), create a record for your base domain:
-- **Type:** `CNAME`
-- **Name:** `netbird`
-- **Value:** `<ALB_HOSTNAME>` (from Step 7)
+Get the STUN NLB hostname:
+
+```bash
+STUN_NLB_HOSTNAME=$(kubectl -n netbird get svc netbird-stun -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+echo "STUN_NLB_HOSTNAME=$STUN_NLB_HOSTNAME"
+```
+
+In your DNS provider (e.g., GoDaddy or Route53), create two records under your base domain:
+
+| Type | Name | Value |
+|---|---|---|
+| `CNAME` | `netbird` | `<ALB_HOSTNAME>` (from Step 7) |
+| `CNAME` | `stun.netbird` | `<STUN_NLB_HOSTNAME>` (must match `stun.host`) |
 
 Wait for DNS propagation, then verify the certificate chain and endpoints:
 
@@ -384,19 +395,33 @@ curl -fsS -o /dev/null -w "oidc %{http_code}\n" "https://netbird.REPLACE_ME_DOMA
    curl -fsS -H "Authorization: Token ${NB_PAT}" "https://netbird.REPLACE_ME_DOMAIN/api/groups" | jq '.[].name'
    curl -fsS -H "Authorization: Token ${NB_PAT}" "https://netbird.REPLACE_ME_DOMAIN/api/peers" | jq '.[].name'
    ```
-2. **STUN NLB check (UDP 3478):**
+2. **STUN check (UDP 3478):**
    ```bash
-   kubectl -n netbird get svc netbird-stun -o wide
-   NLB_ARN=$(aws elbv2 describe-load-balancers --profile "$AWS_PROFILE" --region "$AWS_REGION" \
-     --query 'LoadBalancers[?Type==`network`].LoadBalancerArn' --output text)
-   aws elbv2 describe-listeners --profile "$AWS_PROFILE" --region "$AWS_REGION" --load-balancer-arn "$NLB_ARN"
+   # Pod is Ready and the NLB targets it (not the server pod)
+   kubectl -n netbird get deploy,pods -l app.kubernetes.io/component=stun
+   kubectl -n netbird logs deploy/netbird-stun --tail=20
+   kubectl -n netbird get endpoints netbird-stun
+
+   # Peers are told the STUN name, not netbird.<domain>
+   kubectl -n netbird get configmap netbird-config -o jsonpath='{.data.config\.yaml\.tmpl}' | grep -A3 'stuns:'
+
+   # Send a real STUN binding request over the internet; expect "STUN OK"
+   python3 - "stun.netbird.REPLACE_ME_DOMAIN" <<'PY'
+   import os, socket, struct, sys
+   s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+   s.settimeout(5)
+   s.sendto(struct.pack("!HHI12s", 0x0001, 0, 0x2112A442, os.urandom(12)), (sys.argv[1], 3478))
+   kind = struct.unpack("!H", s.recvfrom(2048)[0][:2])[0]
+   print("STUN OK" if kind == 0x0101 else f"unexpected STUN reply 0x{kind:04x}")
+   PY
    ```
+   A `timed out` error means UDP is not reaching the pod: check the `stun.netbird` CNAME, NLB target health, and that `stun.host` matches the DNS name.
 3. **Peer enrollment & mesh connectivity (on a test client):**
    ```bash
    sudo netbird up --management-url "https://netbird.REPLACE_ME_DOMAIN" --setup-key "<SETUP_KEY>"
    netbird status -d
    ```
-   Confirm the peer connects to Management, Signal, and Relay over `https://netbird.REPLACE_ME_DOMAIN:443` and appears as `Connected` in the dashboard.
+   Confirm the peer connects to Management, Signal, and Relay over `https://netbird.REPLACE_ME_DOMAIN:443` and appears as `Connected` in the dashboard. In `netbird status -d`, the `stun:stun.netbird.REPLACE_ME_DOMAIN:3478` entry should be `Available`, and peers that can reach each other should show connection type `P2P` rather than `Relayed`.
 4. **Module unit tests (offline CI check):**
    ```bash
    pushd netbird-terraform/modules/group
@@ -541,10 +566,14 @@ export TERRAGRUNT_IAM_ROLE=""
 aws eks update-kubeconfig --name netbird --region "$AWS_REGION" --profile "$AWS_PROFILE"
 ```
 
-### Step 2: Uninstall NetBird & Delete PVCs
+### Step 2: Uninstall NetBird, Postgres & Delete PVCs
+
+The CloudNativePG `Cluster`, its `ExternalSecret`, and the `ClusterSecretStore` are Helm hook resources, so `helm uninstall` leaves them running. Delete them explicitly; otherwise the Postgres pod keeps its PVC mounted and `kubectl delete pvc` hangs.
 
 ```bash
 helm uninstall netbird -n netbird
+kubectl -n netbird delete cluster.postgresql.cnpg.io netbird-postgresql --ignore-not-found --wait
+kubectl -n netbird delete externalsecret netbird-pg-credentials --ignore-not-found
 kubectl -n netbird delete pvc --all
 ```
 
@@ -560,6 +589,7 @@ aws elbv2 describe-load-balancers --profile "$AWS_PROFILE" --region "$AWS_REGION
 ```bash
 helm uninstall cnpg -n cnpg-system
 helm uninstall aws-load-balancer-controller -n kube-system
+kubectl delete clustersecretstore aws-secretsmanager --ignore-not-found
 helm uninstall external-secrets -n external-secrets
 
 kubectl delete namespace netbird cnpg-system external-secrets --ignore-not-found
@@ -589,7 +619,7 @@ popd
 ### Step 5: Optional Final Cleanup
 
 - **Client:** `sudo netbird down`
-- **DNS:** Delete the `netbird` CNAME record from your DNS zone.
+- **DNS:** Delete the `netbird` and `stun.netbird` CNAME records from your DNS zone.
 - **Secrets Manager & ACM** (only if you do not plan to redeploy):
   ```bash
   aws secretsmanager delete-secret --secret-id dev/netbird/postgresql --force-delete-without-recovery --profile "$AWS_PROFILE" --region "$AWS_REGION"

@@ -30,9 +30,24 @@ All notable changes to this project are documented here. The format follows
 - Domain, peer name and IAM role names are read from YAML instead of being hardcoded in units.
 - `create-netbird-token-to-secretsmanager.sh` requires `NB_MANAGEMENT_URL` / `--url` (no default).
 - `.terraform-version` / `.terragrunt-version` moved to `terragrunt/` so both stacks use them.
+- NetBird chart images: `netbirdio/netbird-server` 0.80.0 → 0.84.0, `netbirdio/dashboard`
+  v2.94.0 → v2.100.0.
+
+### Removed
+- Unused Keycloak/Grafana units (`keycloak/grafana`, `secrets/grafana-auth`), the `keycloak-client`
+  module, the Terraform `postgresql` unit/module (superseded by the CloudNativePG chart), the
+  observability render script, internal audit docs, and the Keycloak `REPLACE_ME_*` placeholders.
 
 ### Fixed
 - First `init` on a fresh checkout failed because the plugin cache directory did not exist.
+- Teardown hung on `kubectl delete pvc` because the CNPG `Cluster` (a Helm hook resource) was never
+  deleted; DEPLOYMENT.md now deletes it, its `ExternalSecret`, and the `ClusterSecretStore` explicitly.
+- README referenced a `services/infra/core/netbird/prod` chart that does not exist.
+- STUN was unreachable: peers were told `stun:<global.domain>:3478`, which resolves to the ALB (no
+  UDP). New `stun.host` value (e.g. `stun.netbird.<domain>`, CNAME to the `netbird-stun` NLB) sets
+  `server.stuns` and runs STUN in a separate `netbird-stun` pod (`netbirdio/relay` with
+  `--enable-stun`), which the NLB now targets. Empty `stun.host` renders the chart unchanged.
+  DEPLOYMENT.md adds the DNS record and an end-to-end STUN check.
 
 ### Security
 - Removed a committed TLS private key, certificate and NetBird PAT; hardened `.gitignore`.

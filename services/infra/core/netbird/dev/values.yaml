@@ -12,7 +12,7 @@ global:
 server:
   image:
     repository: netbirdio/netbird-server
-    tag: "0.80.0"
+    tag: "0.84.0"
     pullPolicy: IfNotPresent
   replicaCount: 1
   resources:
@@ -37,10 +37,32 @@ server:
   metricsPort: 9090
   healthPort: 9000
 
+# STUN on its own DNS name. global.domain points at the ALB, which does not carry UDP, so
+# peers cannot reach STUN there. With host set (e.g. stun.netbird.example.com, a CNAME to the
+# netbird-stun NLB), peers are told stun:<host>:<server.stunPort>, the server pod stops running
+# STUN, and a standalone NetBird relay pod (STUN enabled, relay unused) serves it behind the NLB.
+# Empty keeps STUN inside the server pod (the NLB then targets it, but peers never reach it).
+stun:
+  host: ""
+  image:
+    repository: netbirdio/relay
+    tag: "0.84.0" # keep in step with server.image.tag
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  # Relay listener, bound in-pod only. /health dials it via 127.0.0.1; it is not exposed.
+  relayPort: 33080
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
 dashboard:
   image:
     repository: netbirdio/dashboard
-    tag: "v2.94.0"
+    tag: "v2.100.0"
     pullPolicy: IfNotPresent
   replicaCount: 1
   resources:

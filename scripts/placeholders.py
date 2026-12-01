@@ -34,14 +34,11 @@ DESCRIPTIONS = {
     "REPLACE_ME_AWS_REGION": "AWS region, e.g. `us-east-2`. Availability zones are derived as `<region>a/b/c`.",
     "REPLACE_ME_VPC_ID": "ID of the VPC the EKS cluster runs in (`vpc-...`), output of the `vpc` Terragrunt unit.",
     "REPLACE_ME_ACM_CERTIFICATE_ID": "ID (UUID) of the ACM certificate for the NetBird domain: the last part of `arn:aws:acm:<region>:<account>:certificate/<id>`.",
-    "REPLACE_ME_DOMAIN": "Base DNS domain. NetBird is served at `netbird.<domain>`, Keycloak at `keycloak.<domain>`.",
+    "REPLACE_ME_DOMAIN": "Base DNS domain. NetBird is served at `netbird.<domain>`; the example IdP issuer uses `keycloak.<domain>`.",
     "REPLACE_ME_PEER_NAME": "Name of a NetBird peer that is already registered (Dashboard > Peers), governed by the peers/policies units.",
     "REPLACE_ME_SSO_ADMIN_ROLE_NAME": "IAM role name of your SSO/admin role that gets cluster-admin on EKS, e.g. `AWSReservedSSO_AdministratorAccess_<hash>`.",
     "REPLACE_ME_CICD_ROLE_NAME": "IAM role name your CI/CD pipeline assumes to deploy to EKS.",
     "REPLACE_ME_TERRAFORM_ROLE_NAME": "IAM role Terragrunt assumes for the AWS infrastructure (`TERRAGRUNT_IAM_ROLE`).",
-    "REPLACE_ME_KEYCLOAK_ADMIN_PASSWORD": "Keycloak admin password used by the keycloak/* units. Keep it only in the local file.",
-    "REPLACE_ME_INITIAL_PASSWORD": "Temporary first-login password for the example Keycloak users (they must change it).",
-    "REPLACE_ME_EMAIL": "Email address of the example Keycloak admin user.",
 }
 
 LOCAL_HEADER = (

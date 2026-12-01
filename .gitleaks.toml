@@ -1,9 +1,3 @@
-# gitleaks configuration: default rules plus a narrow allowlist.
+# gitleaks configuration: default rules.
 [extend]
 useDefault = true
-
-[allowlist]
-description = "Documentation examples that use obvious placeholder credentials"
-paths = [
-  '''terragrunt/infrastructure-modules/keycloak-client/examples/''',
-]

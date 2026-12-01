@@ -123,7 +123,6 @@ sso_admin_role_name: "REPLACE_ME_SSO_ADMIN_ROLE_NAME"
 cicd_role_name: "REPLACE_ME_CICD_ROLE_NAME"
 keycloak_admin_password: "REPLACE_ME_KEYCLOAK_ADMIN_PASSWORD"
 keycloak_initial_user_password: "REPLACE_ME_INITIAL_PASSWORD"
-wazuh_admin_email: "REPLACE_ME_EMAIL"
 ```
 
 ### `terragrunt/netbird-live/accounts/netbird/account.local.yaml`
